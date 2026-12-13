@@ -1,0 +1,20 @@
+﻿# Secrets / local config
+.env
+
+# Build outputs
+out/
+bin/
+
+# Eclipse
+.settings/
+.metadata/
+.classpath.bak
+
+# OS / temp
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Keep lib jars tracked (needed to build)
+# lib/
