@@ -511,7 +511,7 @@ public class FormBaoCao extends JPanel {
             }
         } catch (Exception ignored) { }
 
-        // previous period
+  l      // previous period
         long prevRevenue = 0, prevOrders = 0, prevProducts = 0, prevCustomers = 0;
         Integer pm = month, py = year, pw = week;
         if (month != null && year != null && week != null) {

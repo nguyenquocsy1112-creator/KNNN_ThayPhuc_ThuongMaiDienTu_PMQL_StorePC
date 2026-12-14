@@ -12,7 +12,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-
+/*
+ * Nhóm hàm tạo giao diện dùng chung: bigStat(), roundedPanel(), primaryBtn(), outlineBtn(), accentBtn(), dangerBtn(), tabBtn(), styleTable(), addRow()
+ * */
 /**
  * FormQLCaNV - Quản lý ca làm việc & lịch trực (Admin).
  * Bảng: dbo.CaLamViec, dbo.DangKyLichTruc, dbo.CaCoDinhNV, dbo.TaiKhoanNV, dbo.Kho.
@@ -84,20 +86,22 @@ private final JTable regTable = new JTable(regModel);
     private final JPanel weekNavHolder = new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0));
 
     public FormQLCaNV(String username) {
+    	//Hàm khởi tạo (Constructor), chạy đầu tiên khi mở màn hình để nhận tên admin, vẽ giao diện và tải dữ liệu ban đầu.
         this.username = (username == null || username.isBlank()) ? "admin" : username;
         setLayout(new BorderLayout());
         setBackground(MOONLIGHT);
         resolveAdmin();
-        buildUi();
+        buildUi();//Lắp ghép tất cả các khu vực (Header, KPI, Tabs, Nội dung chính, Thanh đáy, Thanh trạng thái) vào màn hình
         loadFilterCombos();
         reload();
     }
 
-    public void setOnClose(Runnable onClose) { this.onClose = onClose; }
+    public void setOnClose(Runnable onClose) { this.onClose = onClose; }//Gán và thực thi hành động khi bấm nút Quay lại.
     private void closeView() { if (onClose != null) onClose.run(); }
     private Frame ownerFrame() { Window w = SwingUtilities.getWindowAncestor(this); return (w instanceof Frame) ? (Frame) w : null; }
 
     private void resolveAdmin() {
+    	//Truy vấn bảng TaiKhoanAD để lấy MaAdmin từ tên đăng nhập (dùng để lưu vết người duyệt phiếu).
         try (Connection con = ClassChuoiKetNoi.getConnection();
              PreparedStatement ps = con.prepareStatement("SELECT TOP 1 MaAdmin FROM dbo.TaiKhoanAD WHERE TenDangNhap=?")) {
             ps.setString(1, username);
@@ -135,7 +139,7 @@ private final JTable regTable = new JTable(regModel);
         contentCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         center.add(contentCard);
         center.add(Box.createVerticalStrut(8));
-        center.add(buildBottom());
+        center.add(buildBottom());//Tạo thanh công cụ dưới cùng (chứa nút Thêm/Sửa/Xóa khung ca) và thanh báo trạng thái ở đáy màn hình.
         add(center, BorderLayout.CENTER);
         add(buildStatusBar(), BorderLayout.SOUTH);
         switchTab(0);
@@ -152,7 +156,7 @@ private final JTable regTable = new JTable(regModel);
         titles.add(h1); titles.add(Box.createVerticalStrut(3)); titles.add(h2);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT,8,0)); actions.setOpaque(false);
-        JButton back = outlineBtn("← Quay lại"); back.addActionListener(e -> closeView());
+        JButton back = outlineBtn("← Quay lại"); back.addActionListener(e -> closeView());//Gán và thực thi hành động khi bấm nút Quay lại.
         JButton refresh = outlineBtn("Làm mới"); refresh.addActionListener(e -> reload());
         JButton addFixed = primaryBtn("📌 Phân ca cố định"); addFixed.addActionListener(e -> openFixedDialog());
         JButton approveBtn = accentBtn("✓ Duyệt ca"); approveBtn.addActionListener(e -> { switchTab(1); for (int i=0;i<cboTrangThai.getItemCount();i++){ String it=String.valueOf(cboTrangThai.getItemAt(i)); if (isPendingStatus(it) || it.toLowerCase().contains("ch")) { cboTrangThai.setSelectedIndex(i); break; } } reload(); });
@@ -867,6 +871,7 @@ private void showRegActions(String maLichTruc, String trangThai) {
     }
 
     private void switchTab(int idx) {
+    	//Xử lý chuyển đổi qua lại giữa 3 tab (0: Thời khóa biểu tuần, 1: Phiếu đăng ký, 2: Khung ca chuẩn), đồng thời tự chỉnh lại bộ lọc trạng thái cho khớp với từng tab.
         activeTab = idx;
         if (idx == 0) {
             // Tab lịch tuần: mặc định hiện tất cả để thấy cả phiếu đã duyệt
@@ -994,7 +999,7 @@ private void showRegActions(String maLichTruc, String trangThai) {
                 }
                 Object[] options = {"✓ Duyệt", "✕ Từ chối", "Đóng"};
                 int ch = JOptionPane.showOptionDialog(dlg, "Xử lý phiếu #" + pick + "?", "Duyệt ca", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-                if (ch == 0) { updateRegStatus(pick, "Đã duyệt"); load.run(); reload(); }
+                if (ch == 0) { updateRegStatus(pick, "Đã duyệt"); load.run(); reload(); }//Hàm "tổng chỉ huy" tải lại toàn bộ dữ liệu (KPI, danh sách phiếu, khung ca, lưới tuần). Mọi thao tác Thêm/Sửa/Xóa/Duyệt/Lọc đều gọi hàm này ở bước cuối.
                 else if (ch == 1) { updateRegStatus(pick, "Từ chối"); load.run(); reload(); }
             }
         });
@@ -1184,7 +1189,7 @@ private void showRegActions(String maLichTruc, String trangThai) {
         p.add(lblBottomHint, BorderLayout.WEST); p.add(acts, BorderLayout.EAST); return p;
     }
 
-    private JComponent buildStatusBar() {
+    private JComponent buildStatusBar() {//Tạo thanh công cụ dưới cùng (chứa nút Thêm/Sửa/Xóa khung ca) và thanh báo trạng thái ở đáy màn hình.
         JPanel p = new JPanel(new BorderLayout()); p.setBackground(WHITE);
         p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,LINE), BorderFactory.createEmptyBorder(6,12,6,12)));
         lblStatus.setFont(new Font("SansSerif", Font.PLAIN, 12)); lblStatus.setForeground(STEEL);

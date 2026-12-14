@@ -403,11 +403,30 @@ public class QuanLyNhanVien extends JPanel {
     }
 
     private void thuHoiQuyenAdmin(String maNV) throws SQLException {
-        try (Connection con = ClassChuoiKetNoi.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                 "DELETE FROM dbo.TaiKhoanAD WHERE MaNV=?")) {
-            ps.setString(1, maNV);
-            ps.executeUpdate();
+        // Phải gỡ tham chiếu DangKyLichTruc.MaAdminDuyet trước khi xóa TaiKhoanAD,
+        // nếu không sẽ vi phạm FK_DangKyLichTruc_TaiKhoanAD.
+        try (Connection con = ClassChuoiKetNoi.getConnection()) {
+            boolean auto = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE dbo.DangKyLichTruc SET MaAdminDuyet=NULL "
+                      + "WHERE MaAdminDuyet IN (SELECT MaAdmin FROM dbo.TaiKhoanAD WHERE MaNV=?)")) {
+                    ps.setString(1, maNV);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "DELETE FROM dbo.TaiKhoanAD WHERE MaNV=?")) {
+                    ps.setString(1, maNV);
+                    ps.executeUpdate();
+                }
+                con.commit();
+            } catch (SQLException ex) {
+                con.rollback();
+                throw ex;
+            } finally {
+                con.setAutoCommit(auto);
+            }
         }
     }
 

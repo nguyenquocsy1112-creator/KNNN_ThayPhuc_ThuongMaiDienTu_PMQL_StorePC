@@ -214,7 +214,7 @@ public class FormCaTrucNhanVien extends JPanel {
         } catch (Exception ex) { lblStatus.setText("Lỗi tải ca cố định: " + ex.getMessage()); }
     }
 
-    private void loadWeekGrid() {
+    private void loadWeekGrid() { //table hiển thị datagridview 
         weekGridPanel.removeAll();
         LocalDate[] days = new LocalDate[7];
         for (int i=0;i<7;i++) days[i] = weekStart.plusDays(i);
